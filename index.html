@@ -530,26 +530,24 @@
             </button>
           </div>
           <p id="uploaded-files-label" class="text-[11px] font-medium text-sky-700 mt-3 hidden"></p>
-  <!-- Modale Login Admin -->
-  <div id="admin-login-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
-    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full overflow-hidden">
-      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
-        <div class="flex items-center gap-2.5">
-          <div class="p-2 rounded-lg bg-amber-500/20 border border-amber-400/30 text-amber-300">
-            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-            </svg>
-          </div>
-          <div>
-            <h3 class="text-base font-bold leading-tight">Accesso Area Admin</h3>
-            <p class="text-[11px] text-slate-300">Richiesto per gestire e aggiornare le tabelle ACI</p>
-          </div>
         </div>
-        <button id="close-admin-login-modal" type="button" class="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition cursor-pointer">
-          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+      </div>
+    </div>
+  </div>
+
+  <!-- Schermata di Login Obbligatoria (Full-Screen Gate) -->
+  <div id="admin-login-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full overflow-hidden">
+      <div class="px-6 py-5 bg-slate-900 text-white flex items-center gap-3 border-b border-slate-800">
+        <div class="p-2.5 rounded-xl bg-amber-500/20 border border-amber-400/30 text-amber-300 shrink-0">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
           </svg>
-        </button>
+        </div>
+        <div>
+          <h3 class="text-lg font-bold leading-tight">Accesso Portale Fringe Benefit</h3>
+          <p class="text-xs text-slate-300 mt-0.5">Inserisci username e password per accedere</p>
+        </div>
       </div>
 
       <form id="admin-login-form" class="p-6 space-y-4">
@@ -1123,10 +1121,16 @@
         openAdminLoginBtn.classList.add('hidden');
         adminActiveBadge.classList.remove('hidden');
         adminLogoutBtn.classList.remove('hidden');
+        adminLoginModal.classList.add('hidden');
+        adminLoginModal.classList.remove('flex');
+        document.body.classList.remove('overflow-hidden');
       } else {
-        openAdminLoginBtn.classList.remove('hidden');
+        openAdminLoginBtn.classList.add('hidden');
         adminActiveBadge.classList.add('hidden');
         adminLogoutBtn.classList.add('hidden');
+        adminLoginModal.classList.remove('hidden');
+        adminLoginModal.classList.add('flex');
+        document.body.classList.add('overflow-hidden');
       }
     }
 
@@ -1139,12 +1143,16 @@
       eyeIconClosed.classList.add('hidden');
       adminLoginModal.classList.remove('hidden');
       adminLoginModal.classList.add('flex');
+      document.body.classList.add('overflow-hidden');
       setTimeout(() => adminUsernameInput.focus(), 50);
     }
 
     function closeAdminLoginModal() {
+      // Impedisce la chiusura manuale del gate se non si è autenticati
+      if (!isAdminLoggedIn) return;
       adminLoginModal.classList.add('hidden');
       adminLoginModal.classList.remove('flex');
+      document.body.classList.remove('overflow-hidden');
       pendingAdminAction = null;
     }
 
@@ -1157,10 +1165,6 @@
     }
 
     openAdminLoginBtn.addEventListener('click', () => openAdminLoginModal());
-    document.getElementById('close-admin-login-modal').addEventListener('click', closeAdminLoginModal);
-    adminLoginModal.addEventListener('click', (e) => {
-      if (e.target === adminLoginModal) closeAdminLoginModal();
-    });
 
     toggleAdminPasswordBtn.addEventListener('click', () => {
       const isPassword = adminPasswordInput.type === 'password';
@@ -1179,7 +1183,7 @@
         sessionStorage.setItem(ADMIN_SESSION_KEY, 'true');
         updateAdminUI();
         const callback = pendingAdminAction;
-        closeAdminLoginModal();
+        pendingAdminAction = null;
         showToast('Accesso Admin effettuato con successo.');
         if (typeof callback === 'function') callback();
       } else {
@@ -1191,8 +1195,9 @@
     adminLogoutBtn.addEventListener('click', () => {
       isAdminLoggedIn = false;
       sessionStorage.removeItem(ADMIN_SESSION_KEY);
-      updateAdminUI();
       closeSyncModal();
+      openAdminLoginModal();
+      updateAdminUI();
       showToast('Logout Admin effettuato.');
     });
 
