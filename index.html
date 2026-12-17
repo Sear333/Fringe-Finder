@@ -1,32 +1,948 @@
-<script>
-  async function caricaDatabaseACI() {
-    try {
-      const response = await fetch('./tabelle_aci_2026_complete.json');
-      if (!response.ok) throw new Error('File JSON non trovato');
-      const dati = await response.json();
-
-      window.vehiclesDB = dati.map(item => ({
-        id: item.id_modello,
-        year: item.anno,
-        brand: item.marca,
-        model: item.modello,
-        fuel: item.alimentazione,
-        status: item.stato,
-        costKm: Number(item.costo_km),
-        fb10: Number(item.fb_10),
-        fb25: Number(item.fb_25),
-        fb30: Number(item.fb_30),
-        fb50: Number(item.fb_50),
-        fb60: Number(item.fb_60)
-      }));
-
-      if (typeof updateVehicleCount === 'function') updateVehicleCount();
-      if (typeof filterVehicles === 'function') filterVehicles();
-      console.log(`Database ACI 2026 caricato: ${window.vehiclesDB.length} modelli.`);
-    } catch (err) {
-      console.error('Errore nel caricamento di tabelle_aci_2026_complete.json:', err);
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fringe Benefit Auto ACI</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- SheetJS (xlsx) per importazione client-side .xlsx, .xls, .csv -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <!-- Google Font: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
     }
-  }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 8px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 8px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col overflow-hidden">
 
-  document.addEventListener('DOMContentLoaded', caricaDatabaseACI);
-</script>
+  <!-- =========================================================
+       SCHERMATA DI LOGIN OBBLIGATORIA A SCHERMO INTERO
+       ========================================================= -->
+  <div id="login-gate" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900">
+    <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-6 py-5 bg-slate-900 text-white border-b border-slate-800 flex items-center gap-3">
+        <div class="p-2.5 rounded-xl bg-sky-500/20 border border-sky-400/30 text-sky-400 shrink-0">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+          </svg>
+        </div>
+        <div>
+          <h2 class="text-lg font-bold tracking-tight">Fringe Benefit Auto ACI</h2>
+          <p class="text-xs text-slate-300 mt-0.5">Area riservata — Effettua l'accesso per continuare</p>
+        </div>
+      </div>
+
+      <form id="login-form" class="p-6 space-y-4">
+        <div id="login-error" class="hidden rounded-xl p-3 text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200">
+          Username o password non validi. Riprova.
+        </div>
+
+        <div>
+          <label for="login-username" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Username</label>
+          <input
+            id="login-username"
+            type="text"
+            autocomplete="username"
+            placeholder="Inserisci username"
+            required
+            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500 transition"
+          >
+        </div>
+
+        <div>
+          <label for="login-password" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Password</label>
+          <div class="relative">
+            <input
+              id="login-password"
+              type="password"
+              autocomplete="current-password"
+              placeholder="Inserisci password"
+              required
+              class="w-full pl-3.5 pr-11 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500 transition"
+            >
+            <button id="toggle-password-btn" type="button" aria-label="Mostra o nascondi password" class="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 text-slate-400 hover:text-slate-700 rounded-lg transition cursor-pointer">
+              <svg id="eye-open" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+              </svg>
+              <svg id="eye-closed" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-semibold transition cursor-pointer shadow-sm">
+          Accedi
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       HEADER PRINCIPALE
+       ========================================================= -->
+  <header class="bg-slate-900 text-white shadow-lg border-b border-slate-800 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="p-2.5 bg-sky-500/20 border border-sky-400/30 rounded-xl text-sky-400 shrink-0">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 18.75a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 01-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h1.125c.621 0 1.125-.504 1.125-1.125V14.25m-17.25 4.5v-1.875a3.375 3.375 0 003.375-3.375h1.5a1.125 1.125 0 011.125 1.125v1.5m-6 0h12.75m0 0v-3.75m0 0a3.375 3.375 0 00-3.375-3.375h-1.5m-6 0L7.5 6.75A2.25 2.25 0 019.621 5.25h4.758a2.25 2.25 0 012.121 1.5l1.5 4.5" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">Fringe Benefit Auto ACI</h1>
+            <p id="db-source-label" class="text-xs text-slate-300 mt-0.5">Calcolo uso promiscuo veicoli aziendali</p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Badge verde Admin -->
+          <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs font-semibold">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            Admin
+          </span>
+
+          <!-- Pulsante Carica Tabelle ACI -->
+          <button id="open-upload-btn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold transition cursor-pointer shadow-sm">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+            </svg>
+            Carica Tabelle ACI
+          </button>
+
+          <!-- Pulsante Esci -->
+          <button id="logout-btn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/30 text-rose-200 text-xs font-semibold transition cursor-pointer">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+            </svg>
+            Esci
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- =========================================================
+       CONTENUTO PRINCIPALE
+       ========================================================= -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <!-- Barra di ricerca e filtri -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 mb-6">
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+        <div class="md:col-span-6 lg:col-span-6">
+          <label for="search-input" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Cerca Marca o Modello</label>
+          <div class="relative">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+            </svg>
+            <input
+              id="search-input"
+              type="text"
+              placeholder="Es. Fiat, Tesla, BMW, Audi, Alfa Romeo..."
+              class="w-full pl-11 pr-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500 transition"
+            >
+          </div>
+        </div>
+
+        <div class="md:col-span-3 lg:col-span-3">
+          <label for="year-select" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Anno Tabella ACI</label>
+          <select id="year-select" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500 transition cursor-pointer">
+            <option value="2026" selected>2026</option>
+            <option value="2025">2025</option>
+          </select>
+        </div>
+
+        <div class="md:col-span-3 lg:col-span-3 flex md:justify-end">
+          <div class="text-xs text-slate-600 bg-slate-100 px-3.5 py-2.5 rounded-xl border border-slate-200 w-full md:w-auto text-center">
+            Veicoli trovati: <span id="results-count" class="font-bold text-slate-900">0</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Filtri Alimentazione -->
+      <div class="mt-4 pt-4 border-t border-slate-100 flex flex-wrap items-center gap-2">
+        <span class="text-xs font-semibold text-slate-500 mr-1">Alimentazione:</span>
+        <button type="button" data-fuel="Tutte" class="fuel-btn px-3 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer bg-slate-900 text-white shadow-sm">Tutte</button>
+        <button type="button" data-fuel="Benzina" class="fuel-btn px-3 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer bg-slate-100 text-slate-700 hover:bg-slate-200">Benzina</button>
+        <button type="button" data-fuel="Gasolio" class="fuel-btn px-3 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer bg-slate-100 text-slate-700 hover:bg-slate-200">Gasolio</button>
+        <button type="button" data-fuel="Ibrido Benzina" class="fuel-btn px-3 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer bg-slate-100 text-slate-700 hover:bg-slate-200">Ibrido Benzina</button>
+        <button type="button" data-fuel="Elettrico" class="fuel-btn px-3 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer bg-slate-100 text-slate-700 hover:bg-slate-200">Elettrico</button>
+        <button type="button" data-fuel="GPL / Metano" class="fuel-btn px-3 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer bg-slate-100 text-slate-700 hover:bg-slate-200">GPL / Metano</button>
+        <button type="button" data-fuel="Autocaravan" class="fuel-btn px-3 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer bg-slate-100 text-slate-700 hover:bg-slate-200">Autocaravan</button>
+      </div>
+    </section>
+
+    <!-- Griglia Lista Veicoli + Calcolatore -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- Lista Veicoli -->
+      <section class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
+        <div class="px-5 py-4 border-b border-slate-100 bg-slate-50/70">
+          <h2 class="text-sm font-bold text-slate-900">1. Seleziona un veicolo dalle tabelle ACI</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Clicca su un modello per calcolare subito il fringe benefit annuo e mensile.</p>
+        </div>
+
+        <div id="vehicle-list" class="divide-y divide-slate-100 max-h-[580px] overflow-y-auto custom-scrollbar p-2 space-y-1">
+          <!-- Popolato da JS -->
+        </div>
+
+        <!-- Pannello Modello Non Presente (Regola ACI) -->
+        <div id="similar-panel" class="hidden p-4 sm:p-5 space-y-4">
+          <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4">
+            <h3 class="text-sm font-bold text-amber-900">Modello non presente — Suggerimento per modello più simile (regola ACI)</h3>
+            <p class="text-xs text-amber-800 mt-1 leading-relaxed">
+              Quando un modello o allestimento esatto non è elencato nelle tabelle ufficiali ACI, la regola fiscale prevede l'utilizzo del veicolo più affine per <strong>alimentazione</strong>, <strong>potenza (kW)</strong> e <strong>cilindrata (cc)</strong>.
+            </p>
+            <div class="mt-3 pt-3 border-t border-amber-200/70 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div>
+                <label for="sim-fuel" class="block text-[10px] font-bold text-amber-900 uppercase mb-1">Alimentazione</label>
+                <select id="sim-fuel" class="w-full px-2.5 py-1.5 bg-white border border-amber-300 rounded-lg text-xs">
+                  <option value="Tutte">Qualsiasi</option>
+                  <option value="Benzina">Benzina</option>
+                  <option value="Gasolio">Gasolio</option>
+                  <option value="Ibrido Benzina">Ibrido Benzina</option>
+                  <option value="Elettrico">Elettrico</option>
+                  <option value="GPL / Metano">GPL / Metano</option>
+                  <option value="Autocaravan">Autocaravan</option>
+                </select>
+              </div>
+              <div>
+                <label for="sim-kw" class="block text-[10px] font-bold text-amber-900 uppercase mb-1">Potenza (kW)</label>
+                <input id="sim-kw" type="number" min="0" placeholder="Es. 115" class="w-full px-2.5 py-1.5 bg-white border border-amber-300 rounded-lg text-xs">
+              </div>
+              <div>
+                <label for="sim-cc" class="block text-[10px] font-bold text-amber-900 uppercase mb-1">Cilindrata (cc)</label>
+                <input id="sim-cc" type="number" min="0" placeholder="Es. 1498" class="w-full px-2.5 py-1.5 bg-white border border-amber-300 rounded-lg text-xs">
+              </div>
+            </div>
+          </div>
+
+          <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wider px-1">I 3 modelli più affini suggeriti</h4>
+          <div id="similar-list" class="space-y-2.5">
+            <!-- Popolato da JS -->
+          </div>
+        </div>
+      </section>
+
+      <!-- Pannello di Calcolo -->
+      <section class="lg:col-span-5 lg:sticky lg:top-24">
+        <div class="bg-white rounded-2xl shadow-md border border-slate-200 overflow-hidden">
+          <div class="bg-slate-900 text-white p-5">
+            <div class="flex flex-wrap items-center gap-1.5 mb-2">
+              <span id="calc-fuel-badge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-sky-500/20 text-sky-300 border border-sky-400/30">-</span>
+              <span id="calc-similar-badge" class="hidden inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/20 text-amber-300 border border-amber-400/30">Modello simile (regola ACI)</span>
+            </div>
+            <h2 id="calc-brand-model" class="text-lg font-bold leading-snug">Seleziona un veicolo</h2>
+            <p id="calc-meta" class="text-xs text-slate-300 mt-0.5">-</p>
+          </div>
+
+          <div class="p-5 space-y-4">
+            <!-- Regime fiscale / Percentuale -->
+            <div>
+              <label for="regime-select" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Regime Fiscale / Percentuale</label>
+              <select id="regime-select" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500 cursor-pointer">
+                <option value="10">10% — Veicoli elettrici</option>
+                <option value="25">25% — Fascia agevolata storica</option>
+                <option value="30">30% — Fascia standard storica</option>
+                <option value="50" selected>50% — Regola ordinaria 2025+</option>
+                <option value="60">60% — Fascia elevata storica</option>
+              </select>
+            </div>
+
+            <!-- Trattenuta dipendente -->
+            <div>
+              <label for="employee-charge" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Trattenuta Dipendente (€/mese)</label>
+              <div class="relative">
+                <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-semibold text-sm">€</span>
+                <input id="employee-charge" type="number" min="0" step="10" placeholder="0.00" class="w-full pl-8 pr-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500">
+              </div>
+            </div>
+
+            <!-- Costi base -->
+            <div class="grid grid-cols-2 gap-3 pt-2 border-t border-slate-100">
+              <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+                <div class="text-[11px] font-medium text-slate-500">Costo ACI (€/km)</div>
+                <div id="res-cost-km" class="text-base font-bold text-slate-900 mt-0.5">€ 0,0000</div>
+              </div>
+              <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+                <div class="text-[11px] font-medium text-slate-500">Base 15.000 km</div>
+                <div id="res-base-annual" class="text-base font-bold text-slate-900 mt-0.5">€ 0,00</div>
+              </div>
+            </div>
+
+            <!-- Risultati finali -->
+            <div class="space-y-2.5">
+              <div class="bg-sky-50 border border-sky-200 rounded-xl p-4 flex items-center justify-between">
+                <div>
+                  <div class="text-xs font-semibold text-sky-900">Fringe Benefit Annuo</div>
+                  <div class="text-[11px] text-sky-700">Imponibile fiscale su 12 mesi</div>
+                </div>
+                <div id="res-annual" class="text-xl font-extrabold text-sky-900">€ 0,00</div>
+              </div>
+
+              <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-4 flex items-center justify-between">
+                <div>
+                  <div class="text-xs font-semibold text-emerald-900">Fringe Benefit Mensile</div>
+                  <div class="text-[11px] text-emerald-700">Importo lordo in busta paga</div>
+                </div>
+                <div id="res-monthly" class="text-2xl font-extrabold text-emerald-700">€ 0,00</div>
+              </div>
+
+              <div id="net-box" class="hidden bg-amber-50 border border-amber-200 rounded-xl p-4 flex items-center justify-between">
+                <div>
+                  <div class="text-xs font-semibold text-amber-900">Netto Imponibile Mensile</div>
+                  <div id="net-subtitle" class="text-[11px] text-amber-700">Dedotta trattenuta</div>
+                </div>
+                <div id="res-net" class="text-xl font-extrabold text-amber-800">€ 0,00</div>
+              </div>
+            </div>
+
+            <button id="copy-btn" type="button" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition cursor-pointer shadow-sm">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+              </svg>
+              Copia Riepilogo
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- =========================================================
+       MODALE CARICA TABELLE ACI (.xlsx, .xls, .csv)
+       ========================================================= -->
+  <div id="upload-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/70 backdrop-blur-sm">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-3xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold">Carica Tabelle ACI (.xlsx, .xls, .csv)</h3>
+          <p class="text-xs text-slate-300 mt-0.5">Importa nuovi listini ACI con anteprima delle prime 5 righe.</p>
+        </div>
+        <button id="close-upload-btn" type="button" class="p-1.5 text-slate-300 hover:text-white rounded-lg hover:bg-slate-800 cursor-pointer">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-5 overflow-y-auto custom-scrollbar flex-1">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="upload-year" class="block text-xs font-semibold text-slate-700 uppercase mb-1.5">Anno Tabella</label>
+            <select id="upload-year" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm">
+              <option value="2026" selected>2026</option>
+              <option value="2025">2025</option>
+            </select>
+          </div>
+          <div>
+            <label for="upload-fuel" class="block text-xs font-semibold text-slate-700 uppercase mb-1.5">Alimentazione Predefinita</label>
+            <select id="upload-fuel" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm">
+              <option value="Benzina">Benzina</option>
+              <option value="Gasolio">Gasolio</option>
+              <option value="Ibrido Benzina">Ibrido Benzina</option>
+              <option value="Elettrico">Elettrico</option>
+              <option value="GPL / Metano">GPL / Metano</option>
+              <option value="Autocaravan">Autocaravan</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Area Drag & Drop -->
+        <div id="drop-zone" class="border-2 border-dashed border-sky-300 bg-sky-50/50 hover:bg-sky-50 rounded-2xl p-6 text-center transition cursor-pointer">
+          <input id="file-input" type="file" accept=".xlsx,.xls,.csv" class="hidden">
+          <p class="text-sm font-bold text-slate-800">Trascina qui un file ACI (.xlsx, .xls, .csv)</p>
+          <p class="text-xs text-slate-500 mt-1">oppure usa i pulsanti qui sotto</p>
+          <div class="mt-4 flex flex-wrap justify-center gap-2.5">
+            <button id="browse-btn" type="button" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold cursor-pointer">Sfoglia file</button>
+            <button id="sample-csv-btn" type="button" class="px-4 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-semibold cursor-pointer">Carica CSV di esempio ACI</button>
+          </div>
+        </div>
+
+        <!-- Anteprima prime 5 righe -->
+        <div id="preview-container" class="hidden space-y-3">
+          <div class="flex items-center justify-between">
+            <h4 class="text-xs font-bold text-slate-700 uppercase">Anteprima (prime 5 righe)</h4>
+            <span id="parsed-count-badge" class="text-xs font-semibold text-sky-700 bg-sky-50 px-2.5 py-1 rounded-full border border-sky-200">0 righe pronte</span>
+          </div>
+          <div class="overflow-x-auto border border-slate-200 rounded-xl">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-100 text-slate-600 font-semibold">
+                <tr>
+                  <th class="px-3 py-2">Marca</th>
+                  <th class="px-3 py-2">Modello</th>
+                  <th class="px-3 py-2">Alimentazione</th>
+                  <th class="px-3 py-2 text-right">Costo/km</th>
+                </tr>
+              </thead>
+              <tbody id="preview-tbody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+          <button id="confirm-import-btn" type="button" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition cursor-pointer">
+            Importa nel database del portale
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notifica -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2 bg-slate-900 text-white text-xs sm:text-sm font-medium px-4 py-3 rounded-xl shadow-xl border border-slate-700">
+    <span class="text-emerald-400">✓</span>
+    <span id="toast-msg">Operazione completata</span>
+  </div>
+
+  <script>
+    // =========================================================
+    // 1. AUTENTICAZIONE (SESSION STORAGE)
+    // =========================================================
+    const AUTH_KEY = 'aci_portal_authenticated';
+    const VALID_USER = 'admin';
+    const VALID_PASS = 'aci2026';
+
+    const loginGate = document.getElementById('login-gate');
+    const loginForm = document.getElementById('login-form');
+    const loginUser = document.getElementById('login-username');
+    const loginPass = document.getElementById('login-password');
+    const loginError = document.getElementById('login-error');
+    const togglePassBtn = document.getElementById('toggle-password-btn');
+    const eyeOpen = document.getElementById('eye-open');
+    const eyeClosed = document.getElementById('eye-closed');
+    const logoutBtn = document.getElementById('logout-btn');
+
+    function applyAuthState() {
+      const isAuth = sessionStorage.getItem(AUTH_KEY) === 'true';
+      if (isAuth) {
+        loginGate.classList.add('hidden');
+        document.body.classList.remove('overflow-hidden');
+      } else {
+        loginGate.classList.remove('hidden');
+        document.body.classList.add('overflow-hidden');
+        loginForm.reset();
+        loginError.classList.add('hidden');
+      }
+    }
+
+    togglePassBtn.addEventListener('click', () => {
+      const isPwd = loginPass.type === 'password';
+      loginPass.type = isPwd ? 'text' : 'password';
+      eyeOpen.classList.toggle('hidden', isPwd);
+      eyeClosed.classList.toggle('hidden', !isPwd);
+    });
+
+    loginForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (loginUser.value.trim() === VALID_USER && loginPass.value === VALID_PASS) {
+        sessionStorage.setItem(AUTH_KEY, 'true');
+        applyAuthState();
+        showToast('Accesso effettuato con successo.');
+      } else {
+        loginError.classList.remove('hidden');
+        loginPass.select();
+      }
+    });
+
+    logoutBtn.addEventListener('click', () => {
+      sessionStorage.removeItem(AUTH_KEY);
+      closeUploadModal();
+      applyAuthState();
+    });
+
+    // =========================================================
+    // 2. DATABASE DI ESEMPIO + CARICAMENTO AUTOMATICO JSON
+    // =========================================================
+    window.vehiclesDB = [
+      { id: '30498', year: 2026, brand: 'TESLA', model: 'MODEL 3 NV35 RWD ELETTRICA', fuel: 'Elettrico', status: 'In produzione', costKm: 0.4448, cc: 0, kw: 208, cv: 283 },
+      { id: '31302', year: 2026, brand: 'TESLA', model: 'MODEL Y RWD 55KWH', fuel: 'Elettrico', status: 'In produzione', costKm: 0.4948, cc: 0, kw: 220, cv: 299 },
+      { id: '30177', year: 2026, brand: 'FIAT', model: '500 BERLINA 42KWH ELETTRICA', fuel: 'Elettrico', status: 'In produzione', costKm: 0.3927, cc: 0, kw: 87, cv: 118 },
+      { id: '31514', year: 2026, brand: 'FIAT', model: '600E 54KWH 156CV MOD 2025', fuel: 'Elettrico', status: 'In produzione', costKm: 0.3880, cc: 0, kw: 115, cv: 156 },
+      { id: '30877', year: 2026, brand: 'ALFA ROMEO', model: 'JUNIOR BEV 156CV MOD 2024', fuel: 'Elettrico', status: 'In produzione', costKm: 0.4334, cc: 0, kw: 115, cv: 156 },
+      { id: '31362', year: 2026, brand: 'ALFA ROMEO', model: 'JUNIOR 1.2 HYBRID 2WD 145CV', fuel: 'Ibrido Benzina', status: 'In produzione', costKm: 0.5020, cc: 1199, kw: 107, cv: 145 },
+      { id: '30884', year: 2026, brand: 'BMW', model: '120 48V 1.5 156CV MHYBRID', fuel: 'Ibrido Benzina', status: 'In produzione', costKm: 0.6294, cc: 1499, kw: 115, cv: 156 },
+      { id: '30883', year: 2026, brand: 'BMW', model: '118D 2.0 150CV MOD 2024', fuel: 'Gasolio', status: 'In produzione', costKm: 0.5590, cc: 1995, kw: 110, cv: 150 },
+      { id: '31412', year: 2026, brand: 'AUDI', model: 'A3 SPB TFSI 1.5 116CV MOD 2025', fuel: 'Benzina', status: 'In produzione', costKm: 0.5597, cc: 1498, kw: 85, cv: 116 },
+      { id: '31415', year: 2026, brand: 'AUDI', model: 'A3 SPB TDI 2.0 150CV MOD 2025', fuel: 'Gasolio', status: 'In produzione', costKm: 0.5502, cc: 1968, kw: 110, cv: 150 },
+      { id: '30778', year: 2026, brand: 'VOLKSWAGEN', model: 'GOLF VIII 1.5 TSI 115CV', fuel: 'Benzina', status: 'In produzione', costKm: 0.5568, cc: 1498, kw: 85, cv: 115 },
+      { id: '30783', year: 2026, brand: 'VOLKSWAGEN', model: 'GOLF VIII 2.0 TDI 150CV', fuel: 'Gasolio', status: 'In produzione', costKm: 0.5365, cc: 1968, kw: 110, cv: 150 },
+      { id: '29522', year: 2026, brand: 'DACIA', model: 'SANDERO 2021 1.0 TCE ECO-G 100CV BENZ+GPL', fuel: 'GPL / Metano', status: 'In produzione', costKm: 0.3420, cc: 999, kw: 74, cv: 100 },
+      { id: '30821', year: 2026, brand: 'DACIA', model: 'DUSTER ECO-G 1.0 100CV BENZ+GPL', fuel: 'GPL / Metano', status: 'In produzione', costKm: 0.3912, cc: 999, kw: 74, cv: 100 },
+      { id: '29956', year: 2026, brand: 'VOLKSWAGEN', model: 'CALIFORNIA BEACH 2.0 TDI 150 CV', fuel: 'Autocaravan', status: 'In produzione', costKm: 0.7298, cc: 1968, kw: 110, cv: 150 },
+      { id: '30177-25', year: 2025, brand: 'FIAT', model: '500 BERLINA 42KWH ELETTRICA', fuel: 'Elettrico', status: 'In produzione', costKm: 0.3810, cc: 0, kw: 87, cv: 118 },
+      { id: '30783-25', year: 2025, brand: 'VOLKSWAGEN', model: 'GOLF VIII 2.0 TDI 150CV', fuel: 'Gasolio', status: 'In produzione', costKm: 0.5210, cc: 1968, kw: 110, cv: 150 }
+    ];
+
+    // Normalizza le stringhe alimentazione dei file ACI ufficiali nei filtri del portale
+    function normalizeFuel(rawFuel) {
+      const f = String(rawFuel || '').toUpperCase();
+      if (f.includes('AUTOCARAVAN')) return 'Autocaravan';
+      if (f.includes('GPL') || f.includes('METANO')) return 'GPL / Metano';
+      if (f.includes('ELETTR')) return 'Elettrico';
+      if (f.includes('IBR')) return 'Ibrido Benzina';
+      if (f.includes('GASOLIO') || f.includes('DIESEL')) return 'Gasolio';
+      return 'Benzina';
+    }
+
+    // Caricamento automatico del file JSON completo se disponibile su GitHub Pages
+    async function caricaDatabaseACI() {
+      try {
+        const response = await fetch('./tabelle_aci_2026_complete.json');
+        if (!response.ok) return;
+        const dati = await response.json();
+        if (!Array.isArray(dati) || dati.length === 0) return;
+
+        window.vehiclesDB = dati.map((item, idx) => ({
+          id: item.id_modello || String(idx + 1),
+          year: Number(item.anno) || 2026,
+          brand: String(item.marca || '').trim(),
+          model: String(item.modello || '').trim(),
+          fuel: normalizeFuel(item.alimentazione),
+          status: item.stato || 'In produzione',
+          costKm: Number(item.costo_km) || 0,
+          fb10: Number(item.fb_10) || 0,
+          fb25: Number(item.fb_25) || 0,
+          fb30: Number(item.fb_30) || 0,
+          fb50: Number(item.fb_50) || 0,
+          fb60: Number(item.fb_60) || 0,
+          cc: Number(item.cc) || 0,
+          kw: Number(item.kw) || 0,
+          cv: Number(item.cv) || 0
+        }));
+
+        document.getElementById('db-source-label').textContent = `Database ACI 2026 caricato (${window.vehiclesDB.length} modelli ufficiali)`;
+        state.selectedVehicle = window.vehiclesDB[0];
+        filterVehicles();
+        renderCalculator();
+      } catch (err) {
+        // In anteprima locale senza file JSON esterno si usa silenziosamente il dataset integrato
+      }
+    }
+
+    // =========================================================
+    // 3. STATO E FUNZIONI DI RICERCA / CALCOLO
+    // =========================================================
+    const state = {
+      query: '',
+      fuel: 'Tutte',
+      year: 2026,
+      selectedVehicle: window.vehiclesDB[0],
+      isSimilar: false,
+      regime: 50,
+      charge: 0
+    };
+
+    const formatEuro = (val, decimals = 2) =>
+      new Intl.NumberFormat('it-IT', {
+        style: 'currency',
+        currency: 'EUR',
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals
+      }).format(val || 0);
+
+    const searchInput = document.getElementById('search-input');
+    const yearSelect = document.getElementById('year-select');
+    const resultsCount = document.getElementById('results-count');
+    const vehicleList = document.getElementById('vehicle-list');
+    const similarPanel = document.getElementById('similar-panel');
+    const similarList = document.getElementById('similar-list');
+    const simFuel = document.getElementById('sim-fuel');
+    const simKw = document.getElementById('sim-kw');
+    const simCc = document.getElementById('sim-cc');
+    const regimeSelect = document.getElementById('regime-select');
+    const chargeInput = document.getElementById('employee-charge');
+
+    function filterVehicles() {
+      const q = state.query.trim().toLowerCase();
+      const filtered = window.vehiclesDB.filter(v => {
+        const matchYear = Number(v.year) === Number(state.year);
+        const matchFuel = state.fuel === 'Tutte' || v.fuel === state.fuel;
+        const matchQuery = !q || `${v.brand} ${v.model}`.toLowerCase().includes(q);
+        return matchYear && matchFuel && matchQuery;
+      });
+
+      resultsCount.textContent = filtered.length;
+      vehicleList.innerHTML = '';
+
+      if (filtered.length === 0) {
+        vehicleList.classList.add('hidden');
+        similarPanel.classList.remove('hidden');
+        renderSimilarModels();
+        return;
+      }
+
+      vehicleList.classList.remove('hidden');
+      similarPanel.classList.add('hidden');
+
+      filtered.slice(0, 150).forEach(v => {
+        const isSelected = state.selectedVehicle && state.selectedVehicle.id === v.id && !state.isSimilar;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `w-full text-left p-3.5 rounded-xl border transition flex items-center justify-between gap-3 cursor-pointer ${
+          isSelected
+            ? 'bg-sky-50 border-sky-500 ring-1 ring-sky-500'
+            : 'bg-white border-transparent hover:bg-slate-50 hover:border-slate-200'
+        }`;
+        btn.innerHTML = `
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-sm font-bold text-slate-900">${v.brand}</span>
+              <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">${v.fuel}</span>
+            </div>
+            <div class="text-xs text-slate-600 mt-0.5 truncate">${v.model}</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">${v.status || ''} • Anno ${v.year}</div>
+          </div>
+          <div class="text-right shrink-0">
+            <div class="text-[10px] uppercase font-semibold text-slate-400">Costo/km</div>
+            <div class="text-sm font-extrabold ${isSelected ? 'text-sky-700' : 'text-slate-900'}">${formatEuro(v.costKm, 4)}</div>
+          </div>
+        `;
+        btn.addEventListener('click', () => {
+          state.selectedVehicle = v;
+          state.isSimilar = false;
+          filterVehicles();
+          renderCalculator();
+        });
+        vehicleList.appendChild(btn);
+      });
+    }
+
+    function renderSimilarModels() {
+      const targetFuel = simFuel.value !== 'Tutte' ? simFuel.value : state.fuel;
+      const targetKw = parseFloat(simKw.value) || 0;
+      const targetCc = parseFloat(simCc.value) || 0;
+      const tokens = state.query.toLowerCase().split(/\s+/).filter(Boolean);
+
+      const candidates = window.vehiclesDB.filter(v => Number(v.year) === Number(state.year));
+      const pool = candidates.length > 0 ? candidates : window.vehiclesDB;
+
+      const scored = pool.map(v => {
+        let score = 0;
+        if (targetFuel !== 'Tutte' && v.fuel === targetFuel) score += 45;
+        else if (targetFuel === 'Tutte') score += 20;
+
+        if (targetKw > 0 && v.kw > 0) {
+          score += Math.max(0, 25 - (Math.abs(v.kw - targetKw) / targetKw) * 40);
+        } else {
+          score += 10;
+        }
+
+        if (targetCc > 0 && v.cc > 0) {
+          score += Math.max(0, 15 - (Math.abs(v.cc - targetCc) / 1000) * 15);
+        } else if (targetCc === 0 && v.cc === 0) {
+          score += 10;
+        }
+
+        const full = `${v.brand} ${v.model}`.toLowerCase();
+        if (tokens.some(t => v.brand.toLowerCase().includes(t))) score += 15;
+        else if (tokens.some(t => full.includes(t))) score += 8;
+
+        return { vehicle: v, score: Math.min(99, Math.max(15, Math.round(score))) };
+      }).sort((a, b) => b.score - a.score).slice(0, 3);
+
+      similarList.innerHTML = '';
+      scored.forEach(({ vehicle, score }) => {
+        const card = document.createElement('div');
+        card.className = 'bg-white border border-amber-200 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+        card.innerHTML = `
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-sm font-bold text-slate-900">${vehicle.brand} ${vehicle.model}</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200">${score}% simile</span>
+            </div>
+            <div class="text-xs text-slate-500 mt-0.5">${vehicle.fuel} • Costo/km: <strong>${formatEuro(vehicle.costKm, 4)}</strong></div>
+          </div>
+          <button type="button" class="apply-sim-btn shrink-0 px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold transition cursor-pointer">
+            Applica al calcolo
+          </button>
+        `;
+        card.querySelector('.apply-sim-btn').addEventListener('click', () => {
+          state.selectedVehicle = vehicle;
+          state.isSimilar = true;
+          renderCalculator();
+          showToast(`Applicato modello simile: ${vehicle.brand} ${vehicle.model}`);
+        });
+        similarList.appendChild(card);
+      });
+    }
+
+    function renderCalculator() {
+      const v = state.selectedVehicle || window.vehiclesDB[0];
+      if (!v) return;
+
+      const baseAnnual = v.costKm * 15000;
+      const annual = baseAnnual * (state.regime / 100);
+      const monthly = annual / 12;
+      const charge = Math.max(0, parseFloat(state.charge) || 0);
+      const net = Math.max(0, monthly - charge);
+
+      document.getElementById('calc-fuel-badge').textContent = v.fuel;
+      document.getElementById('calc-similar-badge').classList.toggle('hidden', !state.isSimilar);
+      document.getElementById('calc-brand-model').textContent = `${v.brand} ${v.model}`;
+      document.getElementById('calc-meta').textContent = `${v.status || 'In produzione'} • Tabella ACI ${v.year}`;
+
+      document.getElementById('res-cost-km').textContent = formatEuro(v.costKm, 4);
+      document.getElementById('res-base-annual').textContent = formatEuro(baseAnnual, 2);
+      document.getElementById('res-annual').textContent = formatEuro(annual, 2);
+      document.getElementById('res-monthly').textContent = formatEuro(monthly, 2);
+
+      const netBox = document.getElementById('net-box');
+      if (charge > 0) {
+        netBox.classList.remove('hidden');
+        document.getElementById('net-subtitle').textContent = `Dedotta trattenuta di ${formatEuro(charge, 2)}/mese`;
+        document.getElementById('res-net').textContent = formatEuro(net, 2);
+      } else {
+        netBox.classList.add('hidden');
+      }
+    }
+
+    // Event listeners filtri e calcolatore
+    searchInput.addEventListener('input', (e) => {
+      state.query = e.target.value;
+      filterVehicles();
+    });
+    yearSelect.addEventListener('change', (e) => {
+      state.year = Number(e.target.value);
+      filterVehicles();
+    });
+    document.querySelectorAll('.fuel-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.fuel = btn.getAttribute('data-fuel');
+        document.querySelectorAll('.fuel-btn').forEach(b => {
+          b.className = 'fuel-btn px-3 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer bg-slate-100 text-slate-700 hover:bg-slate-200';
+        });
+        btn.className = 'fuel-btn px-3 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer bg-slate-900 text-white shadow-sm';
+        filterVehicles();
+      });
+    });
+    [simFuel, simKw, simCc].forEach(el => el.addEventListener('input', renderSimilarModels));
+    regimeSelect.addEventListener('change', (e) => {
+      state.regime = parseInt(e.target.value, 10);
+      renderCalculator();
+    });
+    chargeInput.addEventListener('input', (e) => {
+      state.charge = e.target.value;
+      renderCalculator();
+    });
+
+    // Copia riepilogo
+    document.getElementById('copy-btn').addEventListener('click', () => {
+      const v = state.selectedVehicle;
+      if (!v) return;
+      const baseAnnual = v.costKm * 15000;
+      const annual = baseAnnual * (state.regime / 100);
+      const monthly = annual / 12;
+      const charge = Math.max(0, parseFloat(state.charge) || 0);
+      const net = Math.max(0, monthly - charge);
+
+      const text = [
+        `Fringe Benefit Auto ACI (${v.year})`,
+        `Veicolo: ${v.brand} ${v.model}`,
+        `Alimentazione: ${v.fuel}`,
+        `Costo/km ACI: ${formatEuro(v.costKm, 4)}`,
+        `Regime applicato: ${state.regime}%`,
+        `Importo annuo: ${formatEuro(annual, 2)}`,
+        `Importo mensile: ${formatEuro(monthly, 2)}`,
+        charge > 0 ? `Trattenuta: ${formatEuro(charge, 2)}/mese | Netto: ${formatEuro(net, 2)}/mese` : null
+      ].filter(Boolean).join('\n');
+
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('Riepilogo copiato negli appunti.');
+      } catch (e) {
+        showToast('Impossibile copiare negli appunti.');
+      }
+      document.body.removeChild(ta);
+    });
+
+    // =========================================================
+    // 4. MODALE CARICA TABELLE ACI (.xlsx, .xls, .csv)
+    // =========================================================
+    const uploadModal = document.getElementById('upload-modal');
+    const dropZone = document.getElementById('drop-zone');
+    const fileInput = document.getElementById('file-input');
+    const previewContainer = document.getElementById('preview-container');
+    const previewTbody = document.getElementById('preview-tbody');
+    const parsedCountBadge = document.getElementById('parsed-count-badge');
+    let parsedRows = [];
+
+    function openUploadModal() {
+      uploadModal.classList.remove('hidden');
+      uploadModal.classList.add('flex');
+    }
+    function closeUploadModal() {
+      uploadModal.classList.add('hidden');
+      uploadModal.classList.remove('flex');
+    }
+
+    document.getElementById('open-upload-btn').addEventListener('click', openUploadModal);
+    document.getElementById('close-upload-btn').addEventListener('click', closeUploadModal);
+    document.getElementById('browse-btn').addEventListener('click', () => fileInput.click());
+
+    uploadModal.addEventListener('click', (e) => {
+      if (e.target === uploadModal) closeUploadModal();
+    });
+
+    dropZone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropZone.classList.add('border-sky-600', 'bg-sky-100/60');
+    });
+    dropZone.addEventListener('dragleave', () => {
+      dropZone.classList.remove('border-sky-600', 'bg-sky-100/60');
+    });
+    dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropZone.classList.remove('border-sky-600', 'bg-sky-100/60');
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+        handleUploadedFile(e.dataTransfer.files[0]);
+      }
+    });
+    fileInput.addEventListener('change', (e) => {
+      if (e.target.files && e.target.files[0]) {
+        handleUploadedFile(e.target.files[0]);
+      }
+    });
+
+    function showPreview(rows) {
+      parsedRows = rows;
+      parsedCountBadge.textContent = `${rows.length} righe pronte`;
+      previewTbody.innerHTML = '';
+      rows.slice(0, 5).forEach(r => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="px-3 py-2 font-semibold text-slate-800">${r.brand}</td>
+          <td class="px-3 py-2 text-slate-600">${r.model}</td>
+          <td class="px-3 py-2 text-slate-600">${r.fuel}</td>
+          <td class="px-3 py-2 text-right font-mono font-semibold text-slate-900">${formatEuro(r.costKm, 4)}</td>
+        `;
+        previewTbody.appendChild(tr);
+      });
+      previewContainer.classList.remove('hidden');
+    }
+
+    function handleUploadedFile(file) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: 'array' });
+          const sheet = workbook.Sheets[workbook.SheetNames[0]];
+          const json = XLSX.utils.sheet_to_json(sheet, { defval: '' });
+          const year = Number(document.getElementById('upload-year').value) || 2026;
+          const fallbackFuel = document.getElementById('upload-fuel').value;
+
+          const rows = json.map((item, idx) => {
+            const keys = Object.keys(item);
+            const findVal = (hints) => {
+              const k = keys.find(key => hints.some(h => key.toLowerCase().includes(h)));
+              return k ? item[k] : '';
+            };
+            const brand = String(findVal(['marca', 'brand']) || 'N/D').trim();
+            const model = String(findVal(['modello', 'model', 'serie']) || '').trim();
+            const rawCost = String(findVal(['costo_km', 'costo', 'cost']) || '0').replace(',', '.');
+            const costKm = parseFloat(rawCost) || 0;
+            const rawFuel = findVal(['alimentazione', 'fuel']);
+            return {
+              id: `imp-${Date.now()}-${idx}`,
+              year,
+              brand,
+              model,
+              fuel: rawFuel ? normalizeFuel(rawFuel) : fallbackFuel,
+              status: String(findVal(['stato', 'status']) || 'Importato'),
+              costKm,
+              cc: 0,
+              kw: 0,
+              cv: 0
+            };
+          }).filter(r => r.model && r.costKm > 0);
+
+          if (rows.length === 0) {
+            showToast('Nessuna riga valida trovata nel file.');
+            return;
+          }
+          showPreview(rows);
+        } catch (err) {
+          showToast('Errore nella lettura del file.');
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    // Pulsante Carica CSV di esempio ACI
+    document.getElementById('sample-csv-btn').addEventListener('click', () => {
+      const year = Number(document.getElementById('upload-year').value) || 2026;
+      const sample = [
+        { id: `csv-${Date.now()}-1`, year, brand: 'BMW', model: 'X1 SDRIVE 20I 1.5 156CV MHYBRID', fuel: 'Ibrido Benzina', status: 'In produzione', costKm: 0.6391, cc: 1499, kw: 115, cv: 156 },
+        { id: `csv-${Date.now()}-2`, year, brand: 'AUDI', model: 'Q3 2.0 TDI S-TRONIC 150CV', fuel: 'Gasolio', status: 'In produzione', costKm: 0.5977, cc: 1968, kw: 110, cv: 150 },
+        { id: `csv-${Date.now()}-3`, year, brand: 'PEUGEOT', model: 'E-2008 156CV MOD 2024', fuel: 'Elettrico', status: 'In produzione', costKm: 0.4382, cc: 0, kw: 115, cv: 156 },
+        { id: `csv-${Date.now()}-4`, year, brand: 'CUPRA', model: 'TERRAMAR 1.5 MHYBRID 150CV', fuel: 'Ibrido Benzina', status: 'In produzione', costKm: 0.6416, cc: 1498, kw: 110, cv: 150 },
+        { id: `csv-${Date.now()}-5`, year, brand: 'RENAULT', model: 'CLIO 1.0 ECO-G 100CV GPL', fuel: 'GPL / Metano', status: 'In produzione', costKm: 0.3870, cc: 999, kw: 74, cv: 100 },
+        { id: `csv-${Date.now()}-6`, year, brand: 'TOYOTA', model: 'YARIS 1.5 FHYBRID 116CV', fuel: 'Ibrido Benzina', status: 'In produzione', costKm: 0.4634, cc: 1490, kw: 85, cv: 116 }
+      ];
+      showPreview(sample);
+      showToast('CSV di esempio ACI caricato in anteprima.');
+    });
+
+    document.getElementById('confirm-import-btn').addEventListener('click', () => {
+      if (parsedRows.length === 0) return;
+      window.vehiclesDB = [...parsedRows, ...window.vehiclesDB];
+      state.selectedVehicle = parsedRows[0];
+      state.isSimilar = false;
+      previewContainer.classList.add('hidden');
+      closeUploadModal();
+      filterVehicles();
+      renderCalculator();
+      showToast(`Importati ${parsedRows.length} veicoli nel database.`);
+      parsedRows = [];
+    });
+
+    // Toast Helper
+    let toastTimer;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      toast.classList.remove('hidden');
+      toast.classList.add('flex');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+        toast.classList.remove('flex');
+      }, 3000);
+    }
+
+    // Inizializzazione
+    document.addEventListener('DOMContentLoaded', () => {
+      applyAuthState();
+      filterVehicles();
+      renderCalculator();
+      caricaDatabaseACI();
+    });
+  </script>
+</body>
+</html>
