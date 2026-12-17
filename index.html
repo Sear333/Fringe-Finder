@@ -6,8 +6,6 @@
   <title>Fringe Benefit Auto ACI</title>
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- SheetJS (xlsx) per importazione client-side .xlsx, .xls, .csv -->
-  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <!-- Google Font: Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -125,14 +123,6 @@
             Admin
           </span>
 
-          <!-- Pulsante Carica Tabelle ACI -->
-          <button id="open-upload-btn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold transition cursor-pointer shadow-sm">
-            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
-            </svg>
-            Carica Tabelle ACI
-          </button>
-
           <!-- Pulsante Esci -->
           <button id="logout-btn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/30 text-rose-200 text-xs font-semibold transition cursor-pointer">
             <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -187,11 +177,12 @@
         <span class="text-xs font-semibold text-slate-500 mr-1">Alimentazione:</span>
         <button type="button" data-fuel="Tutte" class="fuel-btn px-3 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer bg-slate-900 text-white shadow-sm">Tutte</button>
         <button type="button" data-fuel="Benzina" class="fuel-btn px-3 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer bg-slate-100 text-slate-700 hover:bg-slate-200">Benzina</button>
-        <button type="button" data-fuel="Gasolio" class="fuel-btn px-3 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer bg-slate-100 text-slate-700 hover:bg-slate-200">Gasolio</button>
-        <button type="button" data-fuel="Ibrido Benzina" class="fuel-btn px-3 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer bg-slate-100 text-slate-700 hover:bg-slate-200">Ibrido Benzina</button>
         <button type="button" data-fuel="Elettrico" class="fuel-btn px-3 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer bg-slate-100 text-slate-700 hover:bg-slate-200">Elettrico</button>
-        <button type="button" data-fuel="GPL / Metano" class="fuel-btn px-3 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer bg-slate-100 text-slate-700 hover:bg-slate-200">GPL / Metano</button>
-        <button type="button" data-fuel="Autocaravan" class="fuel-btn px-3 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer bg-slate-100 text-slate-700 hover:bg-slate-200">Autocaravan</button>
+        <button type="button" data-fuel="Gasolio" class="fuel-btn px-3 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer bg-slate-100 text-slate-700 hover:bg-slate-200">Gasolio</button>
+        <button type="button" data-fuel="GPL" class="fuel-btn px-3 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer bg-slate-100 text-slate-700 hover:bg-slate-200">GPL</button>
+        <button type="button" data-fuel="Ibrido Benzina" class="fuel-btn px-3 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer bg-slate-100 text-slate-700 hover:bg-slate-200">Ibrido Benzina</button>
+        <button type="button" data-fuel="Ibrido Gasolio" class="fuel-btn px-3 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer bg-slate-100 text-slate-700 hover:bg-slate-200">Ibrido Gasolio</button>
+        <button type="button" data-fuel="Plug-In" class="fuel-btn px-3 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer bg-slate-100 text-slate-700 hover:bg-slate-200">Plug-In</button>
       </div>
     </section>
 
@@ -213,19 +204,45 @@
           <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4">
             <h3 class="text-sm font-bold text-amber-900">Modello non presente — Suggerimento per modello più simile (regola ACI)</h3>
             <p class="text-xs text-amber-800 mt-1 leading-relaxed">
-              Quando un modello o allestimento esatto non è elencato nelle tabelle ufficiali ACI, la regola fiscale prevede l'utilizzo del veicolo più affine per <strong>alimentazione</strong>, <strong>potenza (kW)</strong> e <strong>cilindrata (cc)</strong>.
+              Quando un modello o allestimento esatto non è elencato nelle tabelle ufficiali ACI, la regola fiscale prevede l'utilizzo del veicolo più affine per <strong>alimentazione</strong>, <strong>segmento/dimensione</strong>, <strong>potenza (kW)</strong> e <strong>cilindrata (cc)</strong>.
             </p>
-            <div class="mt-3 pt-3 border-t border-amber-200/70 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+
+            <!-- Selezione rapida Alimentazione tramite pulsanti pill -->
+            <div class="mt-3 pt-3 border-t border-amber-200/70">
+              <div class="text-[10px] font-bold text-amber-900 uppercase tracking-wider mb-1.5">Seleziona rapidamente l'alimentazione</div>
+              <div id="sim-fuel-pills" class="flex flex-wrap gap-1.5">
+                <button type="button" data-sim-fuel="Benzina" class="sim-fuel-pill px-2.5 py-1 rounded-full text-[11px] font-semibold transition cursor-pointer bg-white text-amber-900 border border-amber-300 hover:bg-amber-100">Benzina</button>
+                <button type="button" data-sim-fuel="Elettrico" class="sim-fuel-pill px-2.5 py-1 rounded-full text-[11px] font-semibold transition cursor-pointer bg-white text-amber-900 border border-amber-300 hover:bg-amber-100">Elettrico</button>
+                <button type="button" data-sim-fuel="Gasolio" class="sim-fuel-pill px-2.5 py-1 rounded-full text-[11px] font-semibold transition cursor-pointer bg-white text-amber-900 border border-amber-300 hover:bg-amber-100">Gasolio</button>
+                <button type="button" data-sim-fuel="GPL" class="sim-fuel-pill px-2.5 py-1 rounded-full text-[11px] font-semibold transition cursor-pointer bg-white text-amber-900 border border-amber-300 hover:bg-amber-100">GPL</button>
+                <button type="button" data-sim-fuel="Ibrido Benzina" class="sim-fuel-pill px-2.5 py-1 rounded-full text-[11px] font-semibold transition cursor-pointer bg-white text-amber-900 border border-amber-300 hover:bg-amber-100">Ibrido Benzina</button>
+                <button type="button" data-sim-fuel="Ibrido Gasolio" class="sim-fuel-pill px-2.5 py-1 rounded-full text-[11px] font-semibold transition cursor-pointer bg-white text-amber-900 border border-amber-300 hover:bg-amber-100">Ibrido Gasolio</button>
+                <button type="button" data-sim-fuel="Plug-In" class="sim-fuel-pill px-2.5 py-1 rounded-full text-[11px] font-semibold transition cursor-pointer bg-white text-amber-900 border border-amber-300 hover:bg-amber-100">Plug-In</button>
+              </div>
+            </div>
+
+            <div class="mt-3 pt-3 border-t border-amber-200/70 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
               <div>
                 <label for="sim-fuel" class="block text-[10px] font-bold text-amber-900 uppercase mb-1">Alimentazione</label>
                 <select id="sim-fuel" class="w-full px-2.5 py-1.5 bg-white border border-amber-300 rounded-lg text-xs">
                   <option value="Tutte">Qualsiasi</option>
                   <option value="Benzina">Benzina</option>
-                  <option value="Gasolio">Gasolio</option>
-                  <option value="Ibrido Benzina">Ibrido Benzina</option>
                   <option value="Elettrico">Elettrico</option>
-                  <option value="GPL / Metano">GPL / Metano</option>
-                  <option value="Autocaravan">Autocaravan</option>
+                  <option value="Gasolio">Gasolio</option>
+                  <option value="GPL">GPL</option>
+                  <option value="Ibrido Benzina">Ibrido Benzina</option>
+                  <option value="Ibrido Gasolio">Ibrido Gasolio</option>
+                  <option value="Plug-In">Plug-In</option>
+                </select>
+              </div>
+              <div>
+                <label for="sim-segment" class="block text-[10px] font-bold text-amber-900 uppercase mb-1">Segmento / Dimensione</label>
+                <select id="sim-segment" class="w-full px-2.5 py-1.5 bg-white border border-amber-300 rounded-lg text-xs">
+                  <option value="Qualsiasi">Qualsiasi</option>
+                  <option value="Citycar / Compatta">Citycar / Compatta</option>
+                  <option value="Media / Berlina">Media / Berlina</option>
+                  <option value="SUV / Crossover">SUV / Crossover</option>
+                  <option value="Grande / Premium">Grande / Premium</option>
                 </select>
               </div>
               <div>
@@ -236,6 +253,16 @@
                 <label for="sim-cc" class="block text-[10px] font-bold text-amber-900 uppercase mb-1">Cilindrata (cc)</label>
                 <input id="sim-cc" type="number" min="0" placeholder="Es. 1498" class="w-full px-2.5 py-1.5 bg-white border border-amber-300 rounded-lg text-xs">
               </div>
+            </div>
+          </div>
+
+          <!-- Avviso quando non è ancora stata indicata un'alimentazione -->
+          <div id="sim-prompt" class="hidden rounded-xl p-3 bg-sky-50 border border-sky-200 text-xs text-sky-900 flex items-start gap-2.5">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-sky-600 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <div>
+              <strong>Indica l'alimentazione (es. Elettrico o Plug-In) e il segmento</strong> qui sopra per ottenere il suggerimento più accurato secondo le regole ACI (evitando di confrontare auto compatte con berline o SUV di categoria superiore).
             </div>
           </div>
 
@@ -264,6 +291,7 @@
               <label for="regime-select" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Regime Fiscale / Percentuale</label>
               <select id="regime-select" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500 cursor-pointer">
                 <option value="10">10% — Veicoli elettrici</option>
+                <option value="20">20% — Veicoli ibridi plug-in</option>
                 <option value="25">25% — Fascia agevolata storica</option>
                 <option value="30">30% — Fascia standard storica</option>
                 <option value="50" selected>50% — Regola ordinaria 2025+</option>
@@ -331,83 +359,6 @@
     </div>
   </main>
 
-  <!-- =========================================================
-       MODALE CARICA TABELLE ACI (.xlsx, .xls, .csv)
-       ========================================================= -->
-  <div id="upload-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/70 backdrop-blur-sm">
-    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-3xl w-full max-h-[90vh] flex flex-col overflow-hidden">
-      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
-        <div>
-          <h3 class="text-base font-bold">Carica Tabelle ACI (.xlsx, .xls, .csv)</h3>
-          <p class="text-xs text-slate-300 mt-0.5">Importa nuovi listini ACI con anteprima delle prime 5 righe.</p>
-        </div>
-        <button id="close-upload-btn" type="button" class="p-1.5 text-slate-300 hover:text-white rounded-lg hover:bg-slate-800 cursor-pointer">
-          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-          </svg>
-        </button>
-      </div>
-
-      <div class="p-6 space-y-5 overflow-y-auto custom-scrollbar flex-1">
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label for="upload-year" class="block text-xs font-semibold text-slate-700 uppercase mb-1.5">Anno Tabella</label>
-            <select id="upload-year" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm">
-              <option value="2026" selected>2026</option>
-              <option value="2025">2025</option>
-            </select>
-          </div>
-          <div>
-            <label for="upload-fuel" class="block text-xs font-semibold text-slate-700 uppercase mb-1.5">Alimentazione Predefinita</label>
-            <select id="upload-fuel" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm">
-              <option value="Benzina">Benzina</option>
-              <option value="Gasolio">Gasolio</option>
-              <option value="Ibrido Benzina">Ibrido Benzina</option>
-              <option value="Elettrico">Elettrico</option>
-              <option value="GPL / Metano">GPL / Metano</option>
-              <option value="Autocaravan">Autocaravan</option>
-            </select>
-          </div>
-        </div>
-
-        <!-- Area Drag & Drop -->
-        <div id="drop-zone" class="border-2 border-dashed border-sky-300 bg-sky-50/50 hover:bg-sky-50 rounded-2xl p-6 text-center transition cursor-pointer">
-          <input id="file-input" type="file" accept=".xlsx,.xls,.csv" class="hidden">
-          <p class="text-sm font-bold text-slate-800">Trascina qui un file ACI (.xlsx, .xls, .csv)</p>
-          <p class="text-xs text-slate-500 mt-1">oppure usa i pulsanti qui sotto</p>
-          <div class="mt-4 flex flex-wrap justify-center gap-2.5">
-            <button id="browse-btn" type="button" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold cursor-pointer">Sfoglia file</button>
-            <button id="sample-csv-btn" type="button" class="px-4 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-semibold cursor-pointer">Carica CSV di esempio ACI</button>
-          </div>
-        </div>
-
-        <!-- Anteprima prime 5 righe -->
-        <div id="preview-container" class="hidden space-y-3">
-          <div class="flex items-center justify-between">
-            <h4 class="text-xs font-bold text-slate-700 uppercase">Anteprima (prime 5 righe)</h4>
-            <span id="parsed-count-badge" class="text-xs font-semibold text-sky-700 bg-sky-50 px-2.5 py-1 rounded-full border border-sky-200">0 righe pronte</span>
-          </div>
-          <div class="overflow-x-auto border border-slate-200 rounded-xl">
-            <table class="w-full text-left text-xs">
-              <thead class="bg-slate-100 text-slate-600 font-semibold">
-                <tr>
-                  <th class="px-3 py-2">Marca</th>
-                  <th class="px-3 py-2">Modello</th>
-                  <th class="px-3 py-2">Alimentazione</th>
-                  <th class="px-3 py-2 text-right">Costo/km</th>
-                </tr>
-              </thead>
-              <tbody id="preview-tbody" class="divide-y divide-slate-100"></tbody>
-            </table>
-          </div>
-          <button id="confirm-import-btn" type="button" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition cursor-pointer">
-            Importa nel database del portale
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <!-- Toast Notifica -->
   <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2 bg-slate-900 text-white text-xs sm:text-sm font-medium px-4 py-3 rounded-xl shadow-xl border border-slate-700">
     <span class="text-emerald-400">✓</span>
@@ -466,7 +417,6 @@
 
     logoutBtn.addEventListener('click', () => {
       sessionStorage.removeItem(AUTH_KEY);
-      closeUploadModal();
       applyAuthState();
     });
 
@@ -474,34 +424,75 @@
     // 2. DATABASE DI ESEMPIO + CARICAMENTO AUTOMATICO JSON
     // =========================================================
     window.vehiclesDB = [
-      { id: '30498', year: 2026, brand: 'TESLA', model: 'MODEL 3 NV35 RWD ELETTRICA', fuel: 'Elettrico', status: 'In produzione', costKm: 0.4448, cc: 0, kw: 208, cv: 283 },
-      { id: '31302', year: 2026, brand: 'TESLA', model: 'MODEL Y RWD 55KWH', fuel: 'Elettrico', status: 'In produzione', costKm: 0.4948, cc: 0, kw: 220, cv: 299 },
-      { id: '30177', year: 2026, brand: 'FIAT', model: '500 BERLINA 42KWH ELETTRICA', fuel: 'Elettrico', status: 'In produzione', costKm: 0.3927, cc: 0, kw: 87, cv: 118 },
-      { id: '31514', year: 2026, brand: 'FIAT', model: '600E 54KWH 156CV MOD 2025', fuel: 'Elettrico', status: 'In produzione', costKm: 0.3880, cc: 0, kw: 115, cv: 156 },
-      { id: '30877', year: 2026, brand: 'ALFA ROMEO', model: 'JUNIOR BEV 156CV MOD 2024', fuel: 'Elettrico', status: 'In produzione', costKm: 0.4334, cc: 0, kw: 115, cv: 156 },
-      { id: '31362', year: 2026, brand: 'ALFA ROMEO', model: 'JUNIOR 1.2 HYBRID 2WD 145CV', fuel: 'Ibrido Benzina', status: 'In produzione', costKm: 0.5020, cc: 1199, kw: 107, cv: 145 },
-      { id: '30884', year: 2026, brand: 'BMW', model: '120 48V 1.5 156CV MHYBRID', fuel: 'Ibrido Benzina', status: 'In produzione', costKm: 0.6294, cc: 1499, kw: 115, cv: 156 },
-      { id: '30883', year: 2026, brand: 'BMW', model: '118D 2.0 150CV MOD 2024', fuel: 'Gasolio', status: 'In produzione', costKm: 0.5590, cc: 1995, kw: 110, cv: 150 },
-      { id: '31412', year: 2026, brand: 'AUDI', model: 'A3 SPB TFSI 1.5 116CV MOD 2025', fuel: 'Benzina', status: 'In produzione', costKm: 0.5597, cc: 1498, kw: 85, cv: 116 },
-      { id: '31415', year: 2026, brand: 'AUDI', model: 'A3 SPB TDI 2.0 150CV MOD 2025', fuel: 'Gasolio', status: 'In produzione', costKm: 0.5502, cc: 1968, kw: 110, cv: 150 },
-      { id: '30778', year: 2026, brand: 'VOLKSWAGEN', model: 'GOLF VIII 1.5 TSI 115CV', fuel: 'Benzina', status: 'In produzione', costKm: 0.5568, cc: 1498, kw: 85, cv: 115 },
-      { id: '30783', year: 2026, brand: 'VOLKSWAGEN', model: 'GOLF VIII 2.0 TDI 150CV', fuel: 'Gasolio', status: 'In produzione', costKm: 0.5365, cc: 1968, kw: 110, cv: 150 },
-      { id: '29522', year: 2026, brand: 'DACIA', model: 'SANDERO 2021 1.0 TCE ECO-G 100CV BENZ+GPL', fuel: 'GPL / Metano', status: 'In produzione', costKm: 0.3420, cc: 999, kw: 74, cv: 100 },
-      { id: '30821', year: 2026, brand: 'DACIA', model: 'DUSTER ECO-G 1.0 100CV BENZ+GPL', fuel: 'GPL / Metano', status: 'In produzione', costKm: 0.3912, cc: 999, kw: 74, cv: 100 },
-      { id: '29956', year: 2026, brand: 'VOLKSWAGEN', model: 'CALIFORNIA BEACH 2.0 TDI 150 CV', fuel: 'Autocaravan', status: 'In produzione', costKm: 0.7298, cc: 1968, kw: 110, cv: 150 },
-      { id: '30177-25', year: 2025, brand: 'FIAT', model: '500 BERLINA 42KWH ELETTRICA', fuel: 'Elettrico', status: 'In produzione', costKm: 0.3810, cc: 0, kw: 87, cv: 118 },
-      { id: '30783-25', year: 2025, brand: 'VOLKSWAGEN', model: 'GOLF VIII 2.0 TDI 150CV', fuel: 'Gasolio', status: 'In produzione', costKm: 0.5210, cc: 1968, kw: 110, cv: 150 }
+      { id: '30177', year: 2026, brand: 'FIAT', model: '500 BERLINA 42KWH ELETTRICA', fuel: 'Elettrico', segment: 'Citycar / Compatta', status: 'In produzione', costKm: 0.3927, cc: 0, kw: 87, cv: 118 },
+      { id: '31514', year: 2026, brand: 'FIAT', model: '600E 54KWH 156CV MOD 2025', fuel: 'Elettrico', segment: 'SUV / Crossover', status: 'In produzione', costKm: 0.3880, cc: 0, kw: 115, cv: 156 },
+      { id: '30877', year: 2026, brand: 'ALFA ROMEO', model: 'JUNIOR BEV 156CV MOD 2024', fuel: 'Elettrico', segment: 'SUV / Crossover', status: 'In produzione', costKm: 0.4334, cc: 0, kw: 115, cv: 156 },
+      { id: '30927', year: 2026, brand: 'RENAULT', model: 'R5 E-TECH ELECTRIC 150CV', fuel: 'Elettrico', segment: 'Citycar / Compatta', status: 'In produzione', costKm: 0.3880, cc: 0, kw: 110, cv: 150 },
+      { id: '31351', year: 2026, brand: 'RENAULT', model: 'MEGANE E-TECH 60KWH 220CV', fuel: 'Elettrico', segment: 'Media / Berlina', status: 'In produzione', costKm: 0.4416, cc: 0, kw: 160, cv: 220 },
+      { id: '30191', year: 2026, brand: 'MG', model: 'MG4 64KWH ELETTRICA', fuel: 'Elettrico', segment: 'Media / Berlina', status: 'In produzione', costKm: 0.4127, cc: 0, kw: 150, cv: 204 },
+      { id: '30252', year: 2026, brand: 'JEEP', model: 'AVENGER ELETTRICA', fuel: 'Elettrico', segment: 'SUV / Crossover', status: 'In produzione', costKm: 0.4252, cc: 0, kw: 115, cv: 156 },
+      { id: '30498', year: 2026, brand: 'TESLA', model: 'MODEL 3 NV35 RWD ELETTRICA', fuel: 'Elettrico', segment: 'Grande / Premium', status: 'In produzione', costKm: 0.4448, cc: 0, kw: 208, cv: 283 },
+      { id: '31302', year: 2026, brand: 'TESLA', model: 'MODEL Y RWD 55KWH', fuel: 'Elettrico', segment: 'Grande / Premium', status: 'In produzione', costKm: 0.4948, cc: 0, kw: 220, cv: 299 },
+      { id: '31362', year: 2026, brand: 'ALFA ROMEO', model: 'JUNIOR 1.2 HYBRID 2WD 145CV', fuel: 'Ibrido Benzina', segment: 'SUV / Crossover', status: 'In produzione', costKm: 0.5020, cc: 1199, kw: 107, cv: 145 },
+      { id: '30884', year: 2026, brand: 'BMW', model: '120 48V 1.5 156CV MHYBRID', fuel: 'Ibrido Benzina', segment: 'Media / Berlina', status: 'In produzione', costKm: 0.6294, cc: 1499, kw: 115, cv: 156 },
+      { id: '30883', year: 2026, brand: 'BMW', model: '118D 2.0 150CV MOD 2024', fuel: 'Gasolio', segment: 'Media / Berlina', status: 'In produzione', costKm: 0.5590, cc: 1995, kw: 110, cv: 150 },
+      { id: '31412', year: 2026, brand: 'AUDI', model: 'A3 SPB TFSI 1.5 116CV MOD 2025', fuel: 'Benzina', segment: 'Media / Berlina', status: 'In produzione', costKm: 0.5597, cc: 1498, kw: 85, cv: 116 },
+      { id: '31415', year: 2026, brand: 'AUDI', model: 'A3 SPB TDI 2.0 150CV MOD 2025', fuel: 'Gasolio', segment: 'Media / Berlina', status: 'In produzione', costKm: 0.5502, cc: 1968, kw: 110, cv: 150 },
+      { id: '30778', year: 2026, brand: 'VOLKSWAGEN', model: 'GOLF VIII 1.5 TSI 115CV', fuel: 'Benzina', segment: 'Media / Berlina', status: 'In produzione', costKm: 0.5568, cc: 1498, kw: 85, cv: 115 },
+      { id: '30783', year: 2026, brand: 'VOLKSWAGEN', model: 'GOLF VIII 2.0 TDI 150CV', fuel: 'Gasolio', segment: 'Media / Berlina', status: 'In produzione', costKm: 0.5365, cc: 1968, kw: 110, cv: 150 },
+      { id: '29522', year: 2026, brand: 'DACIA', model: 'SANDERO 2021 1.0 TCE ECO-G 100CV BENZ+GPL', fuel: 'GPL', segment: 'Citycar / Compatta', status: 'In produzione', costKm: 0.3420, cc: 999, kw: 74, cv: 100 },
+      { id: '30821', year: 2026, brand: 'DACIA', model: 'DUSTER ECO-G 1.0 100CV BENZ+GPL', fuel: 'GPL', segment: 'SUV / Crossover', status: 'In produzione', costKm: 0.3912, cc: 999, kw: 74, cv: 100 },
+      { id: '30999-p1', year: 2026, brand: 'VOLVO', model: 'XC60 T6 AWD 350CV PLUG-IN HYBRID', fuel: 'Plug-In', segment: 'Grande / Premium', status: 'In produzione', costKm: 0.6845, cc: 1969, kw: 257, cv: 350 },
+      { id: '30999-p2', year: 2026, brand: 'VOLKSWAGEN', model: 'GOLF 1.5 EHYBRID 204CV PLUG-IN', fuel: 'Plug-In', segment: 'Media / Berlina', status: 'In produzione', costKm: 0.5480, cc: 1498, kw: 150, cv: 204 },
+      { id: '30999-p3', year: 2026, brand: 'JEEP', model: 'RENEGADE 4XE 190CV PLUG-IN HYBRID', fuel: 'Plug-In', segment: 'SUV / Crossover', status: 'In produzione', costKm: 0.5620, cc: 1332, kw: 140, cv: 190 },
+      { id: '30999-id', year: 2026, brand: 'MERCEDES', model: 'C 220D 4MATIC MHYBRID 200CV', fuel: 'Ibrido Gasolio', segment: 'Grande / Premium', status: 'In produzione', costKm: 0.6420, cc: 1993, kw: 147, cv: 200 },
+      { id: '30177-25', year: 2025, brand: 'FIAT', model: '500 BERLINA 42KWH ELETTRICA', fuel: 'Elettrico', segment: 'Citycar / Compatta', status: 'In produzione', costKm: 0.3810, cc: 0, kw: 87, cv: 118 },
+      { id: '30783-25', year: 2025, brand: 'VOLKSWAGEN', model: 'GOLF VIII 2.0 TDI 150CV', fuel: 'Gasolio', segment: 'Media / Berlina', status: 'In produzione', costKm: 0.5210, cc: 1968, kw: 110, cv: 150 }
     ];
 
-    // Normalizza le stringhe alimentazione dei file ACI ufficiali nei filtri del portale
+    // Stima il segmento/dimensione di un veicolo quando non è presente nel JSON ACI
+    function inferSegment(brand, model) {
+      const txt = `${brand || ''} ${model || ''}`.toUpperCase();
+      if (/\b(500|PANDA|YPSILON|R5|TWINGO|SPRING|T03|SANDERO|I10|PICANTO|AYGO|UP!|C1|108|SMART|CLIO|208|CORSA|POLO|IBIZA|FABIA|I20|YARIS|MICRA)\b/.test(txt)) {
+        return 'Citycar / Compatta';
+      }
+      if (/\b(DOLPHIN|ID\.?3|MG4|GOLF|A3|LEON|ASTRA|308|MEGANE|COROLLA|CIVIC|OCTAVIA|I30|CEED|FOCUS)\b/.test(txt)) {
+        return 'Media / Berlina';
+      }
+      if (/\b(TESLA|MODEL S|MODEL X|MODEL 3|MODEL Y|A6|A7|A8|Q7|Q8|X5|X6|X7|IX|I5|I7|GLE|GLS|EQE|EQS|CLASSE S|SERIE 5|SERIE 7|CAYENNE|PANAMERA|TAYCAN|MACAN|RANGE ROVER|DEFENDER|XC90|XC60|EX90|PORSCHE|MASERATI|FERRARI|LAMBORGHINI|BENTLEY)\b/.test(txt)) {
+        return 'Grande / Premium';
+      }
+      if (/\b(SUV|CROSS|600E|AVENGER|JUNIOR|DUSTER|JOGGER|Q2|Q3|Q4|Q5|X1|X2|X3|X4|GLA|GLB|GLC|EQA|EQB|T-ROC|T-CROSS|TIGUAN|TAIGO|TAYRON|FORMENTOR|ATECA|KAMIQ|KAROQ|KODIAQ|KONA|TUCSON|SPORTAGE|STONIC|CAPTUR|AUSTRAL|JUKE|QASHQAI|MOKKA|2008|3008|5008|TONALE|STELVIO|C3 AIRCROSS|C5 AIRCROSS|EX30|EX40|XC40|ATTO|SEAL U)\b/.test(txt)) {
+        return 'SUV / Crossover';
+      }
+      return 'Media / Berlina';
+    }
+
+    // Restituisce la percentuale fiscale predefinita 2025+ in base all'alimentazione ACI
+    function getDefaultRegimeForFuel(fuel) {
+      if (fuel === 'Elettrico') return 10;
+      if (fuel === 'Plug-In') return 20;
+      return 50;
+    }
+
     function normalizeFuel(rawFuel) {
-      const f = String(rawFuel || '').toUpperCase();
-      if (f.includes('AUTOCARAVAN')) return 'Autocaravan';
-      if (f.includes('GPL') || f.includes('METANO')) return 'GPL / Metano';
-      if (f.includes('ELETTR')) return 'Elettrico';
-      if (f.includes('IBR')) return 'Ibrido Benzina';
+      const f = String(rawFuel || '').trim().toUpperCase();
+      if (f.includes('PLUG-IN') || f.includes('PHEV')) return 'Plug-In';
+      if (f.includes('GPL') || f.includes('METANO')) return 'GPL';
+      if (f.includes('IBRID') && (f.includes('GASOLIO') || f.includes('DIESEL'))) return 'Ibrido Gasolio';
+      if (f.includes('IBRID') || f.includes('HYBRID') || f.includes('MHEV')) return 'Ibrido Benzina';
+      if (f.includes('ELETTR') || f.includes('BEV')) return 'Elettrico';
       if (f.includes('GASOLIO') || f.includes('DIESEL')) return 'Gasolio';
       return 'Benzina';
+    }
+
+    function applyDefaultRegimeForVehicle(vehicle) {
+      if (!vehicle) return;
+      const defaultRegime = getDefaultRegimeForFuel(vehicle.fuel);
+      state.regime = defaultRegime;
+      if (regimeSelect) {
+        regimeSelect.value = String(defaultRegime);
+      }
     }
 
     // Caricamento automatico del file JSON completo se disponibile su GitHub Pages
@@ -531,7 +522,8 @@
         }));
 
         document.getElementById('db-source-label').textContent = `Database ACI 2026 caricato (${window.vehiclesDB.length} modelli ufficiali)`;
-        state.selectedVehicle = window.vehiclesDB[0];
+        state.selectedVehicle = null;
+        state.isSimilar = false;
         filterVehicles();
         renderCalculator();
       } catch (err) {
@@ -546,7 +538,7 @@
       query: '',
       fuel: 'Tutte',
       year: 2026,
-      selectedVehicle: window.vehiclesDB[0],
+      selectedVehicle: null,
       isSimilar: false,
       regime: 50,
       charge: 0
@@ -567,10 +559,13 @@
     const similarPanel = document.getElementById('similar-panel');
     const similarList = document.getElementById('similar-list');
     const simFuel = document.getElementById('sim-fuel');
+    const simSegment = document.getElementById('sim-segment');
+    const simPrompt = document.getElementById('sim-prompt');
     const simKw = document.getElementById('sim-kw');
     const simCc = document.getElementById('sim-cc');
     const regimeSelect = document.getElementById('regime-select');
     const chargeInput = document.getElementById('employee-charge');
+    let toastTimer;
 
     function filterVehicles() {
       const q = state.query.trim().toLowerCase();
@@ -607,19 +602,20 @@
           <div class="min-w-0">
             <div class="flex flex-wrap items-center gap-2">
               <span class="text-sm font-bold text-slate-900">${v.brand}</span>
-              <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">${v.fuel}</span>
+              <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">${v.fuel}</span>
             </div>
-            <div class="text-xs text-slate-600 mt-0.5 truncate">${v.model}</div>
-            <div class="text-[11px] text-slate-400 mt-0.5">${v.status || ''} • Anno ${v.year}</div>
+            <div class="text-xs text-slate-700 truncate mt-0.5">${v.model}</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">${v.status || 'In produzione'} • Anno ${v.year}</div>
           </div>
           <div class="text-right shrink-0">
-            <div class="text-[10px] uppercase font-semibold text-slate-400">Costo/km</div>
-            <div class="text-sm font-extrabold ${isSelected ? 'text-sky-700' : 'text-slate-900'}">${formatEuro(v.costKm, 4)}</div>
+            <div class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Costo/km</div>
+            <div class="text-sm font-extrabold ${isSelected ? 'text-sky-600' : 'text-slate-900'}">${formatEuro(v.costKm, 4)}</div>
           </div>
         `;
         btn.addEventListener('click', () => {
           state.selectedVehicle = v;
           state.isSimilar = false;
+          applyDefaultRegimeForVehicle(v);
           filterVehicles();
           renderCalculator();
         });
@@ -627,41 +623,127 @@
       });
     }
 
+    // Sincronizza lo stile visivo dei pill rapidi Alimentazione nel pannello modelli simili
+    function syncSimFuelPills() {
+      document.querySelectorAll('.sim-fuel-pill').forEach(pill => {
+        const active = pill.getAttribute('data-sim-fuel') === simFuel.value;
+        pill.className = active
+          ? 'sim-fuel-pill px-2.5 py-1 rounded-full text-[11px] font-semibold transition cursor-pointer bg-amber-600 text-white border border-amber-600 shadow-sm'
+          : 'sim-fuel-pill px-2.5 py-1 rounded-full text-[11px] font-semibold transition cursor-pointer bg-white text-amber-900 border border-amber-300 hover:bg-amber-100';
+      });
+    }
+
     function renderSimilarModels() {
-      const targetFuel = simFuel.value !== 'Tutte' ? simFuel.value : state.fuel;
+      const chosenFuel = simFuel.value !== 'Tutte' ? simFuel.value : (state.fuel !== 'Tutte' ? state.fuel : 'Tutte');
+      const rawSeg = simSegment.value;
+      const autoDetectedSegment = state.query.trim() ? inferSegment('', state.query) : 'Qualsiasi';
+      const targetSegment = rawSeg !== 'Qualsiasi' ? rawSeg : autoDetectedSegment;
       const targetKw = parseFloat(simKw.value) || 0;
       const targetCc = parseFloat(simCc.value) || 0;
       const tokens = state.query.toLowerCase().split(/\s+/).filter(Boolean);
 
-      const candidates = window.vehiclesDB.filter(v => Number(v.year) === Number(state.year));
-      const pool = candidates.length > 0 ? candidates : window.vehiclesDB;
+      syncSimFuelPills();
+      if (rawSeg === 'Qualsiasi' && autoDetectedSegment !== 'Qualsiasi' && chosenFuel !== 'Tutte') {
+        simPrompt.classList.remove('hidden');
+        simPrompt.innerHTML = `
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-sky-600 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <div>
+            Segmento individuato automaticamente per <strong>${state.query.trim()}</strong>: <strong>${autoDetectedSegment}</strong> (${chosenFuel}). Puoi cambiarlo manualmente dal menu <em>Segmento / Dimensione</em>.
+          </div>
+        `;
+      } else {
+        simPrompt.classList.toggle('hidden', chosenFuel !== 'Tutte');
+      }
+
+      let pool = window.vehiclesDB.filter(v => Number(v.year) === Number(state.year));
+      if (pool.length === 0) pool = window.vehiclesDB;
+
+      // Filtro rigoroso per alimentazione se l'utente ne ha scelta una
+      if (chosenFuel !== 'Tutte') {
+        const fuelMatches = pool.filter(v => v.fuel === chosenFuel);
+        if (fuelMatches.length > 0) pool = fuelMatches;
+        else {
+          similarList.innerHTML = `<div class="bg-white border border-amber-200 rounded-xl p-4 text-xs text-slate-600">Nessun modello trovato con alimentazione <strong>${chosenFuel}</strong> nelle tabelle caricate.</div>`;
+          return;
+        }
+      }
+
+      // Filtro rigoroso per segmento / dimensione se l'utente ne ha scelto uno
+      if (targetSegment !== 'Qualsiasi') {
+        const segMatches = pool.filter(v => (v.segment || inferSegment(v.brand, v.model)) === targetSegment);
+        if (segMatches.length > 0) {
+          pool = segMatches;
+        } else {
+          similarList.innerHTML = `<div class="bg-white border border-amber-200 rounded-xl p-4 text-xs text-slate-700">Nessuna vettura <strong>${chosenFuel !== 'Tutte' ? chosenFuel : ''}</strong> trovata nel segmento <strong>${targetSegment}</strong>. Prova a selezionare <strong>Media / Berlina</strong> o <strong>Qualsiasi</strong>.</div>`;
+          return;
+        }
+      }
+
+      const segmentOrder = {
+        'Citycar / Compatta': 1,
+        'Media / Berlina': 2,
+        'SUV / Crossover': 3,
+        'Grande / Premium': 4
+      };
 
       const scored = pool.map(v => {
+        const vSeg = v.segment || inferSegment(v.brand, v.model);
         let score = 0;
-        if (targetFuel !== 'Tutte' && v.fuel === targetFuel) score += 45;
-        else if (targetFuel === 'Tutte') score += 20;
+        const reasons = [];
+
+        if (chosenFuel !== 'Tutte' && v.fuel === chosenFuel) {
+          score += 45;
+          reasons.push('Stessa alimentazione');
+        } else if (chosenFuel === 'Tutte') {
+          score += 15;
+        }
+
+        if (targetSegment !== 'Qualsiasi') {
+          const diff = Math.abs((segmentOrder[vSeg] || 2) - (segmentOrder[targetSegment] || 2));
+          if (diff === 0) {
+            score += 35;
+            reasons.push('Stessa fascia/segmento');
+          } else if (diff === 1) {
+            score += 12;
+          } else {
+            score -= 22; // Penalizza forte se dimensione molto diversa (es. Tesla vs citycar/compatta)
+          }
+        } else {
+          // Senza segmento esplicito privilegia comunque auto compatte/medie rispetto a premium grandi
+          score += (vSeg === 'Grande / Premium') ? 4 : 14;
+        }
 
         if (targetKw > 0 && v.kw > 0) {
-          score += Math.max(0, 25 - (Math.abs(v.kw - targetKw) / targetKw) * 40);
+          const kwDiffRatio = Math.abs(v.kw - targetKw) / targetKw;
+          score += Math.max(0, 20 - kwDiffRatio * 35);
+          if (kwDiffRatio <= 0.15) reasons.push('Potenza simile');
         } else {
-          score += 10;
+          score += 5;
         }
 
         if (targetCc > 0 && v.cc > 0) {
-          score += Math.max(0, 15 - (Math.abs(v.cc - targetCc) / 1000) * 15);
-        } else if (targetCc === 0 && v.cc === 0) {
-          score += 10;
+          const ccDiffRatio = Math.abs(v.cc - targetCc) / 1000;
+          score += Math.max(0, 12 - ccDiffRatio * 12);
+          if (Math.abs(v.cc - targetCc) <= 250) reasons.push('Cilindrata simile');
+        } else if (targetCc === 0 && v.cc === 0 && v.fuel === 'Elettrico') {
+          score += 8;
         }
 
         const full = `${v.brand} ${v.model}`.toLowerCase();
-        if (tokens.some(t => v.brand.toLowerCase().includes(t))) score += 15;
-        else if (tokens.some(t => full.includes(t))) score += 8;
+        if (tokens.some(t => v.brand.toLowerCase().includes(t))) score += 10;
+        else if (tokens.some(t => full.includes(t))) score += 6;
 
-        return { vehicle: v, score: Math.min(99, Math.max(15, Math.round(score))) };
+        return {
+          vehicle: { ...v, segment: vSeg },
+          score: Math.min(99, Math.max(15, Math.round(score))),
+          reasonText: reasons.length > 0 ? reasons.join(' • ') : `Categoria ${vSeg}`
+        };
       }).sort((a, b) => b.score - a.score).slice(0, 3);
 
       similarList.innerHTML = '';
-      scored.forEach(({ vehicle, score }) => {
+      scored.forEach(({ vehicle, score, reasonText }) => {
         const card = document.createElement('div');
         card.className = 'bg-white border border-amber-200 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3';
         card.innerHTML = `
@@ -670,7 +752,15 @@
               <span class="text-sm font-bold text-slate-900">${vehicle.brand} ${vehicle.model}</span>
               <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200">${score}% simile</span>
             </div>
-            <div class="text-xs text-slate-500 mt-0.5">${vehicle.fuel} • Costo/km: <strong>${formatEuro(vehicle.costKm, 4)}</strong></div>
+            <div class="text-xs text-slate-600 mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+              <span class="font-semibold text-slate-700">${vehicle.segment}</span>
+              <span>•</span>
+              <span>${vehicle.fuel}</span>
+              ${vehicle.kw > 0 ? `<span>•</span><span>${vehicle.kw} kW</span>` : ''}
+              <span>•</span>
+              <span>Costo/km: <strong>${formatEuro(vehicle.costKm, 4)}</strong></span>
+            </div>
+            <div class="text-[11px] text-amber-700 font-medium mt-1">${reasonText}</div>
           </div>
           <button type="button" class="apply-sim-btn shrink-0 px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold transition cursor-pointer">
             Applica al calcolo
@@ -679,6 +769,7 @@
         card.querySelector('.apply-sim-btn').addEventListener('click', () => {
           state.selectedVehicle = vehicle;
           state.isSimilar = true;
+          applyDefaultRegimeForVehicle(vehicle);
           renderCalculator();
           showToast(`Applicato modello simile: ${vehicle.brand} ${vehicle.model}`);
         });
@@ -687,8 +778,19 @@
     }
 
     function renderCalculator() {
-      const v = state.selectedVehicle || window.vehiclesDB[0];
-      if (!v) return;
+      const v = state.selectedVehicle;
+      if (!v) {
+        document.getElementById('calc-fuel-badge').textContent = '-';
+        document.getElementById('calc-similar-badge').classList.add('hidden');
+        document.getElementById('calc-brand-model').textContent = 'Seleziona un veicolo';
+        document.getElementById('calc-meta').textContent = 'Clicca un modello a sinistra per calcolare il fringe benefit';
+        document.getElementById('res-cost-km').textContent = formatEuro(0, 4);
+        document.getElementById('res-base-annual').textContent = formatEuro(0, 2);
+        document.getElementById('res-annual').textContent = formatEuro(0, 2);
+        document.getElementById('res-monthly').textContent = formatEuro(0, 2);
+        document.getElementById('net-box').classList.add('hidden');
+        return;
+      }
 
       const baseAnnual = v.costKm * 15000;
       const annual = baseAnnual * (state.regime / 100);
@@ -729,13 +831,21 @@
       btn.addEventListener('click', () => {
         state.fuel = btn.getAttribute('data-fuel');
         document.querySelectorAll('.fuel-btn').forEach(b => {
-          b.className = 'fuel-btn px-3 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer bg-slate-100 text-slate-700 hover:bg-slate-200';
+          const isActive = b.getAttribute('data-fuel') === state.fuel;
+          b.className = isActive
+            ? 'fuel-btn px-3 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer bg-slate-900 text-white shadow-sm'
+            : 'fuel-btn px-3 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer bg-slate-100 text-slate-700 hover:bg-slate-200';
         });
-        btn.className = 'fuel-btn px-3 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer bg-slate-900 text-white shadow-sm';
         filterVehicles();
       });
     });
-    [simFuel, simKw, simCc].forEach(el => el.addEventListener('input', renderSimilarModels));
+    document.querySelectorAll('.sim-fuel-pill').forEach(pill => {
+      pill.addEventListener('click', () => {
+        simFuel.value = pill.getAttribute('data-sim-fuel');
+        renderSimilarModels();
+      });
+    });
+    [simFuel, simSegment, simKw, simCc].forEach(el => el.addEventListener('input', renderSimilarModels));
     regimeSelect.addEventListener('change', (e) => {
       state.regime = parseInt(e.target.value, 10);
       renderCalculator();
@@ -781,149 +891,7 @@
       document.body.removeChild(ta);
     });
 
-    // =========================================================
-    // 4. MODALE CARICA TABELLE ACI (.xlsx, .xls, .csv)
-    // =========================================================
-    const uploadModal = document.getElementById('upload-modal');
-    const dropZone = document.getElementById('drop-zone');
-    const fileInput = document.getElementById('file-input');
-    const previewContainer = document.getElementById('preview-container');
-    const previewTbody = document.getElementById('preview-tbody');
-    const parsedCountBadge = document.getElementById('parsed-count-badge');
-    let parsedRows = [];
-
-    function openUploadModal() {
-      uploadModal.classList.remove('hidden');
-      uploadModal.classList.add('flex');
-    }
-    function closeUploadModal() {
-      uploadModal.classList.add('hidden');
-      uploadModal.classList.remove('flex');
-    }
-
-    document.getElementById('open-upload-btn').addEventListener('click', openUploadModal);
-    document.getElementById('close-upload-btn').addEventListener('click', closeUploadModal);
-    document.getElementById('browse-btn').addEventListener('click', () => fileInput.click());
-
-    uploadModal.addEventListener('click', (e) => {
-      if (e.target === uploadModal) closeUploadModal();
-    });
-
-    dropZone.addEventListener('dragover', (e) => {
-      e.preventDefault();
-      dropZone.classList.add('border-sky-600', 'bg-sky-100/60');
-    });
-    dropZone.addEventListener('dragleave', () => {
-      dropZone.classList.remove('border-sky-600', 'bg-sky-100/60');
-    });
-    dropZone.addEventListener('drop', (e) => {
-      e.preventDefault();
-      dropZone.classList.remove('border-sky-600', 'bg-sky-100/60');
-      if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-        handleUploadedFile(e.dataTransfer.files[0]);
-      }
-    });
-    fileInput.addEventListener('change', (e) => {
-      if (e.target.files && e.target.files[0]) {
-        handleUploadedFile(e.target.files[0]);
-      }
-    });
-
-    function showPreview(rows) {
-      parsedRows = rows;
-      parsedCountBadge.textContent = `${rows.length} righe pronte`;
-      previewTbody.innerHTML = '';
-      rows.slice(0, 5).forEach(r => {
-        const tr = document.createElement('tr');
-        tr.innerHTML = `
-          <td class="px-3 py-2 font-semibold text-slate-800">${r.brand}</td>
-          <td class="px-3 py-2 text-slate-600">${r.model}</td>
-          <td class="px-3 py-2 text-slate-600">${r.fuel}</td>
-          <td class="px-3 py-2 text-right font-mono font-semibold text-slate-900">${formatEuro(r.costKm, 4)}</td>
-        `;
-        previewTbody.appendChild(tr);
-      });
-      previewContainer.classList.remove('hidden');
-    }
-
-    function handleUploadedFile(file) {
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        try {
-          const data = new Uint8Array(e.target.result);
-          const workbook = XLSX.read(data, { type: 'array' });
-          const sheet = workbook.Sheets[workbook.SheetNames[0]];
-          const json = XLSX.utils.sheet_to_json(sheet, { defval: '' });
-          const year = Number(document.getElementById('upload-year').value) || 2026;
-          const fallbackFuel = document.getElementById('upload-fuel').value;
-
-          const rows = json.map((item, idx) => {
-            const keys = Object.keys(item);
-            const findVal = (hints) => {
-              const k = keys.find(key => hints.some(h => key.toLowerCase().includes(h)));
-              return k ? item[k] : '';
-            };
-            const brand = String(findVal(['marca', 'brand']) || 'N/D').trim();
-            const model = String(findVal(['modello', 'model', 'serie']) || '').trim();
-            const rawCost = String(findVal(['costo_km', 'costo', 'cost']) || '0').replace(',', '.');
-            const costKm = parseFloat(rawCost) || 0;
-            const rawFuel = findVal(['alimentazione', 'fuel']);
-            return {
-              id: `imp-${Date.now()}-${idx}`,
-              year,
-              brand,
-              model,
-              fuel: rawFuel ? normalizeFuel(rawFuel) : fallbackFuel,
-              status: String(findVal(['stato', 'status']) || 'Importato'),
-              costKm,
-              cc: 0,
-              kw: 0,
-              cv: 0
-            };
-          }).filter(r => r.model && r.costKm > 0);
-
-          if (rows.length === 0) {
-            showToast('Nessuna riga valida trovata nel file.');
-            return;
-          }
-          showPreview(rows);
-        } catch (err) {
-          showToast('Errore nella lettura del file.');
-        }
-      };
-      reader.readAsArrayBuffer(file);
-    }
-
-    // Pulsante Carica CSV di esempio ACI
-    document.getElementById('sample-csv-btn').addEventListener('click', () => {
-      const year = Number(document.getElementById('upload-year').value) || 2026;
-      const sample = [
-        { id: `csv-${Date.now()}-1`, year, brand: 'BMW', model: 'X1 SDRIVE 20I 1.5 156CV MHYBRID', fuel: 'Ibrido Benzina', status: 'In produzione', costKm: 0.6391, cc: 1499, kw: 115, cv: 156 },
-        { id: `csv-${Date.now()}-2`, year, brand: 'AUDI', model: 'Q3 2.0 TDI S-TRONIC 150CV', fuel: 'Gasolio', status: 'In produzione', costKm: 0.5977, cc: 1968, kw: 110, cv: 150 },
-        { id: `csv-${Date.now()}-3`, year, brand: 'PEUGEOT', model: 'E-2008 156CV MOD 2024', fuel: 'Elettrico', status: 'In produzione', costKm: 0.4382, cc: 0, kw: 115, cv: 156 },
-        { id: `csv-${Date.now()}-4`, year, brand: 'CUPRA', model: 'TERRAMAR 1.5 MHYBRID 150CV', fuel: 'Ibrido Benzina', status: 'In produzione', costKm: 0.6416, cc: 1498, kw: 110, cv: 150 },
-        { id: `csv-${Date.now()}-5`, year, brand: 'RENAULT', model: 'CLIO 1.0 ECO-G 100CV GPL', fuel: 'GPL / Metano', status: 'In produzione', costKm: 0.3870, cc: 999, kw: 74, cv: 100 },
-        { id: `csv-${Date.now()}-6`, year, brand: 'TOYOTA', model: 'YARIS 1.5 FHYBRID 116CV', fuel: 'Ibrido Benzina', status: 'In produzione', costKm: 0.4634, cc: 1490, kw: 85, cv: 116 }
-      ];
-      showPreview(sample);
-      showToast('CSV di esempio ACI caricato in anteprima.');
-    });
-
-    document.getElementById('confirm-import-btn').addEventListener('click', () => {
-      if (parsedRows.length === 0) return;
-      window.vehiclesDB = [...parsedRows, ...window.vehiclesDB];
-      state.selectedVehicle = parsedRows[0];
-      state.isSimilar = false;
-      previewContainer.classList.add('hidden');
-      closeUploadModal();
-      filterVehicles();
-      renderCalculator();
-      showToast(`Importati ${parsedRows.length} veicoli nel database.`);
-      parsedRows = [];
-    });
-
     // Toast Helper
-    let toastTimer;
     function showToast(msg) {
       const toast = document.getElementById('toast');
       document.getElementById('toast-msg').textContent = msg;
