@@ -498,7 +498,7 @@
     // Caricamento automatico del file JSON completo se disponibile su GitHub Pages
     async function caricaDatabaseACI() {
       try {
-        const response = await fetch('./tabelle_aci_2026_complete.json');
+        const response = await fetch('./tabelle_aci_2026_complete.json?v=' + Date.now(), { cache: 'no-store' });
         if (!response.ok) return;
         const dati = await response.json();
         if (!Array.isArray(dati) || dati.length === 0) return;
